@@ -1,0 +1,205 @@
+const Video = require('../models/Video');
+const User = require('../models/User');
+const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
+const { s3 } = require('../config/s3');
+const { logError } = require('../utils/logger');
+
+exports.uploadVideo = async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'No video uploaded' });
+
+    const { title, description, category, thumbnailBase64 } = req.body;
+    const video = new Video({
+      title,
+      description,
+      category: category || 'General',
+      thumbnail: thumbnailBase64 || null,
+      filename: req.file.key,
+      uploader: req.user._id
+    });
+
+    await video.save();
+    res.status(201).json(video);
+  } catch (err) {
+    logError(err, 'Upload Video Controller');
+    res.status(500).json({ error: 'Upload failed' });
+  }
+};
+
+exports.getVideos = async (req, res) => {
+  try {
+    const query = {};
+    if (req.query.search) {
+      query.title = { $regex: req.query.search, $options: 'i' };
+    }
+    if (req.query.category && req.query.category !== 'All') {
+      query.category = req.query.category;
+    }
+    const videos = await Video.find(query)
+      .populate('uploader', 'username avatar subscribers')
+      .sort({ uploadDate: -1 });
+    res.json(videos);
+  } catch (err) {
+    logError(err, 'Get Videos Controller');
+    res.status(500).json({ error: 'Failed to fetch videos' });
+  }
+};
+
+exports.getVideoDetails = async (req, res) => {
+  try {
+    const video = await Video.findById(req.params.id).populate('uploader', 'username avatar subscribers');
+    if (!video) return res.status(404).json({ error: 'Video not found' });
+    res.json(video);
+  } catch (err) {
+    logError(err, 'Get Video Details Controller');
+    res.status(500).json({ error: 'Failed to fetch video' });
+  }
+};
+
+exports.addView = async (req, res) => {
+  try {
+    const video = await Video.findById(req.params.id);
+    if (!video) return res.status(404).json({ error: 'Video not found' });
+    
+    video.views += 1;
+    await video.save();
+    res.json({ views: video.views });
+  } catch (err) {
+    logError(err, 'Add View Controller');
+    res.status(500).json({ error: 'Failed to add view' });
+  }
+};
+
+exports.likeVideo = async (req, res) => {
+  try {
+    const video = await Video.findById(req.params.id);
+    if (!video) return res.status(404).json({ error: 'Video not found' });
+
+    const userId = req.user._id;
+    const alreadyLiked = video.likedBy.some(id => id.toString() === userId.toString());
+
+    if (alreadyLiked) {
+      video.likedBy.pull(userId);
+      video.likes = Math.max(0, video.likes - 1);
+    } else {
+      video.likedBy.push(userId);
+      video.likes += 1;
+    }
+    await video.save();
+    res.json({ likes: video.likes, liked: !alreadyLiked });
+  } catch (err) {
+    logError(err, 'Like Video Controller');
+    res.status(500).json({ error: 'Failed to like video' });
+  }
+};
+
+exports.getVideosByUploader = async (req, res) => {
+  try {
+    const videos = await Video.find({ uploader: req.params.userId })
+      .populate('uploader', 'username avatar subscribers')
+      .sort({ uploadDate: -1 });
+    res.json(videos);
+  } catch (err) {
+    logError(err, 'Get Videos By Uploader Controller');
+    res.status(500).json({ error: 'Failed to fetch videos' });
+  }
+};
+
+exports.getRecommended = async (req, res) => {
+  try {
+    // Exclude current video, prioritise same category then recent
+    const currentVideo = await Video.findById(req.params.id);
+    const query = { _id: { $ne: req.params.id } };
+    if (currentVideo?.category) query.category = currentVideo.category;
+
+    let videos = await Video.find(query)
+      .populate('uploader', 'username avatar')
+      .sort({ views: -1 })
+      .limit(10);
+
+    // fallback: if fewer than 5, add any other videos
+    if (videos.length < 5) {
+      const extras = await Video.find({ _id: { $ne: req.params.id }, category: { $ne: currentVideo?.category } })
+        .populate('uploader', 'username avatar')
+        .sort({ uploadDate: -1 })
+        .limit(10 - videos.length);
+      videos = [...videos, ...extras];
+    }
+    res.json(videos);
+  } catch (err) {
+    logError(err, 'Get Recommended Controller');
+    res.status(500).json({ error: 'Failed to fetch recommendations' });
+  }
+};
+
+exports.streamVideo = async (req, res) => {
+  try {
+    const video = await Video.findById(req.params.id);
+    if (!video) return res.status(404).send('Not found');
+
+    const command = new GetObjectCommand({
+      Bucket: process.env.R2_BUCKET_NAME,
+      Key: video.filename,
+      Range: req.headers.range
+    });
+
+    const response = await s3.send(command);
+
+    res.set('Accept-Ranges', response.AcceptRanges);
+    res.set('Content-Type', response.ContentType);
+    if (response.ContentLength) res.set('Content-Length', response.ContentLength);
+    if (response.ContentRange) res.set('Content-Range', response.ContentRange);
+
+    if (req.headers.range && response.$metadata.httpStatusCode === 206) {
+      res.status(206);
+    } else {
+      res.status(200);
+    }
+
+    response.Body.pipe(res);
+  } catch (err) {
+    logError(err, 'Stream Video Controller');
+    res.status(500).send('Streaming error');
+  }
+};
+
+exports.updateVideo = async (req, res) => {
+  try {
+    const video = await Video.findById(req.params.id);
+    if (!video) return res.status(404).json({ error: 'Video not found' });
+    
+    if (video.uploader.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Not authorized' });
+    }
+
+    const { title, description, category, thumbnailBase64 } = req.body;
+    if (title) video.title = title;
+    if (description !== undefined) video.description = description;
+    if (category) video.category = category;
+    if (thumbnailBase64) video.thumbnail = thumbnailBase64;
+
+    await video.save();
+    res.json(video);
+  } catch (err) {
+    logError(err, 'Update Video Controller');
+    res.status(500).json({ error: 'Update failed' });
+  }
+};
+
+exports.deleteVideo = async (req, res) => {
+  try {
+    const video = await Video.findById(req.params.id);
+    if (!video) return res.status(404).json({ error: 'Video not found' });
+
+    if (video.uploader.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Not authorized' });
+    }
+
+    // Ideally, also delete from R2 S3 here, but removing from DB is primary
+    await Video.findByIdAndDelete(req.params.id);
+    res.json({ success: true });
+  } catch (err) {
+    logError(err, 'Delete Video Controller');
+    res.status(500).json({ error: 'Delete failed' });
+  }
+};
