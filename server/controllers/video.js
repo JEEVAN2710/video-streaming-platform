@@ -173,11 +173,12 @@ exports.updateVideo = async (req, res) => {
       return res.status(403).json({ error: 'Not authorized' });
     }
 
-    const { title, description, category, thumbnailBase64 } = req.body;
+    const { title, description, category, thumbnailBase64, duration } = req.body;
     if (title) video.title = title;
     if (description !== undefined) video.description = description;
     if (category) video.category = category;
     if (thumbnailBase64) video.thumbnail = thumbnailBase64;
+    if (duration !== undefined && Number(duration) > 0) video.duration = Number(duration);
 
     await video.save();
     res.json(video);
