@@ -20,10 +20,14 @@ const logError = (error, context = '') => {
     }
 
     const logFile = path.join(dateDir, 'error.txt');
-    const timestamp = today.toISOString();
     
-    const errorMessage = error instanceof Error ? error.stack || error.message : String(error);
-    const logEntry = `\n[${timestamp}] Context: ${context}\n${errorMessage}\n----------------------------------------\n`;
+    // Extract just HH:MM:SS
+    const timestamp = today.toTimeString().split(' ')[0];
+    
+    const exception = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    const stackTrace = error instanceof Error ? error.stack : String(error);
+    
+    const logEntry = `Timestamp : ${timestamp}\nContext   : ${context}\nException : ${exception}\nStack Trace:\n${stackTrace}\n----------------------------------------\n`;
     
     fs.appendFileSync(logFile, logEntry);
   } catch (err) {
