@@ -122,7 +122,7 @@ export const useWebRTC = (streamId, isBroadcaster) => {
 
         pc.oniceconnectionstatechange = () => {
           console.log(`[WebRTC] Broadcaster ICE state (${viewerSocketId}):`, pc.iceConnectionState);
-          if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed') {
+          if (pc.iceConnectionState === 'failed') {
             pc.close();
             delete peerConnections.current[viewerSocketId];
           }
@@ -185,8 +185,8 @@ export const useWebRTC = (streamId, isBroadcaster) => {
 
         pc.oniceconnectionstatechange = () => {
           console.log('[WebRTC] Viewer ICE state:', pc.iceConnectionState);
-          if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed') {
-             console.log('[WebRTC] Connection lost. Attempting to reconnect...');
+          if (pc.iceConnectionState === 'failed') {
+             console.log('[WebRTC] Connection failed. Attempting to reconnect...');
              if (socket && streamId) {
                socket.emit('watcher', { streamId });
              }
