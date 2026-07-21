@@ -1,5 +1,6 @@
 import { createContext, useEffect, useState, useContext } from 'react';
 import { io } from 'socket.io-client';
+import { useAuth } from './AuthContext';
 
 const SocketContext = createContext();
 
@@ -7,13 +8,13 @@ export const useSocket = () => useContext(SocketContext);
 
 export const SocketProvider = ({ children }) => {
   const [socket, setSocket] = useState(null);
+  const { user } = useAuth();
 
   useEffect(() => {
-    // Connect to the current origin (which is the Vite Dev Server).
-    // The Vite proxy will then route this WebSocket connection securely to the HTTP backend at localhost:5000.
+    // Start with polling to prevent initial connection errors, it will upgrade to websocket automatically
     const newSocket = io('/', {
       auth: { token: localStorage.getItem('token') },
-      transports: ['websocket', 'polling'],
+      transports: ['polling', 'websocket'],
     });
 
     newSocket.on('connect', () => {
@@ -27,6 +28,14 @@ export const SocketProvider = ({ children }) => {
     setSocket(newSocket);
     return () => newSocket.close();
   }, []);
+
+  // Dynamically update auth token on socket whenever user state changes
+  useEffect(() => {
+    if (socket) {
+      socket.auth = { token: localStorage.getItem('token') };
+      socket.disconnect().connect();
+    }
+  }, [user, socket]);
 
   return (
     <SocketContext.Provider value={socket}>

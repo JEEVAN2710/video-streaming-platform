@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useAuth } from '../contexts/AuthContext';
-import { User, LogOut, KeyRound } from 'lucide-react';
+import { User, LogOut, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const Profile = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [newPassword, setNewPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [stats, setStats] = useState({ videos: 0, streams: 0 });
 
@@ -34,7 +35,9 @@ const Profile = () => {
 
   const handlePasswordChange = async (e) => {
     e.preventDefault();
-    if (newPassword.length > 15) return alert('Password must be 15 characters or less');
+    if (newPassword.length < 6 || newPassword.length > 15) {
+      return alert('Password must be between 6 and 15 characters');
+    }
     
     try {
       setLoading(true);
@@ -95,15 +98,30 @@ const Profile = () => {
         </h2>
         <form onSubmit={handlePasswordChange} className="flex flex-col gap-4">
           <div>
-            <label className="block text-sm text-gray-400 mb-1">New Password (max 15 chars)</label>
-            <input 
-              type="password"
-              required
-              maxLength={15}
-              value={newPassword}
-              onChange={e => setNewPassword(e.target.value)}
-              className="w-full bg-black border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:border-red-500 transition-colors"
-            />
+            <label className="block text-sm text-gray-400 mb-1">New Password (6-15 chars)</label>
+            <div className="relative">
+              <input 
+                type={showPassword ? 'text' : 'password'}
+                required
+                maxLength={15}
+                value={newPassword}
+                onChange={e => setNewPassword(e.target.value)}
+                className="w-full bg-black border border-gray-700 rounded-lg pl-4 pr-12 py-2 focus:outline-none focus:border-red-500 transition-colors"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white focus:outline-none"
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+            <div className="flex justify-between items-center mt-1">
+              <span className="text-xs text-gray-500">Must be 6-15 characters</span>
+              <span className={`text-xs ${newPassword.length < 6 || newPassword.length > 15 ? 'text-red-500' : 'text-gray-500'}`}>
+                {newPassword.length}/15
+              </span>
+            </div>
           </div>
           <button 
             type="submit" 

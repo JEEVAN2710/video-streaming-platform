@@ -15,7 +15,14 @@ exports.startStream = async (req, res) => {
     });
 
     await stream.save();
-    res.status(201).json(stream);
+    
+    // Populate streamer info for the client-side cards
+    const populated = await LiveStream.findById(stream._id).populate('streamer', 'username avatar');
+    
+    const io = req.app.get('io');
+    if (io) io.emit('live-stream-started', populated);
+
+    res.status(201).json(populated);
   } catch (error) {
     logError(error, 'Start Stream Controller');
     res.status(500).json({ error: 'Failed to start stream' });
@@ -34,8 +41,12 @@ exports.getMyActiveStream = async (req, res) => {
 
 exports.endStream = async (req, res) => {
   try {
-    const stream = await LiveStream.findByIdAndUpdate(req.params.id, { isLive: false, endedAt: new Date() }, { new: true });
+    const stream = await LiveStream.findByIdAndUpdate(req.params.id, { isLive: false, endedAt: new Date() }, { new: true }).populate('streamer', 'username avatar');
     if (!stream) return res.status(404).json({ error: 'Stream not found' });
+
+    const io = req.app.get('io');
+    if (io) io.emit('live-stream-ended', { _id: req.params.id, endedAt: stream.endedAt, stream });
+
     res.json(stream);
   } catch (error) {
     logError(error, 'End Stream Controller');

@@ -67,7 +67,12 @@ module.exports = (io) => {
     socket.on('broadcaster-stopped', (streamId) => {
       io.to(streamId).emit('stream-ended');
       broadcasters.delete(socket.id);
-      LiveStream.findByIdAndUpdate(streamId, { isLive: false, viewers: 0, endedAt: new Date() }).catch(() => {});
+      LiveStream.findByIdAndUpdate(streamId, { isLive: false, viewers: 0, endedAt: new Date() }, { new: true })
+        .populate('streamer', 'username avatar')
+        .then((stream) => {
+          io.emit('live-stream-ended', { _id: streamId, endedAt: stream?.endedAt || new Date(), stream });
+        })
+        .catch(() => {});
     });
 
     // Leave Stream
@@ -110,7 +115,12 @@ module.exports = (io) => {
         io.to(streamId).emit('stream-ended');
         broadcasters.delete(socket.id);
         // Clean up DB
-        LiveStream.findByIdAndUpdate(streamId, { isLive: false, viewers: 0, endedAt: new Date() }).catch(() => {});
+        LiveStream.findByIdAndUpdate(streamId, { isLive: false, viewers: 0, endedAt: new Date() }, { new: true })
+          .populate('streamer', 'username avatar')
+          .then((stream) => {
+            io.emit('live-stream-ended', { _id: streamId, endedAt: stream?.endedAt || new Date(), stream });
+          })
+          .catch(() => {});
       }
     });
 

@@ -41,16 +41,45 @@ const Home = () => {
     fetchData();
   }, []);
 
-  // Real-time video updates via Socket.io — no refresh needed
+  // Real-time video & stream updates via Socket.io — no refresh needed
   useEffect(() => {
     if (!socket) return;
+    
     const handleVideoUpdated = (updatedFields) => {
       setVideos(prev => prev.map(v =>
         v._id === updatedFields._id ? { ...v, ...updatedFields } : v
       ));
     };
+
+    const handleStreamStarted = (newStream) => {
+      setStreams(prev => {
+        if (prev.some(s => s._id === newStream._id)) return prev;
+        return [newStream, ...prev];
+      });
+    };
+
+    const handleStreamEnded = ({ _id, stream }) => {
+      // Remove from active streams
+      setStreams(prev => prev.filter(s => s._id !== _id));
+      
+      // Add to previous streams if provided
+      if (stream) {
+        setPastStreams(prev => {
+          if (prev.some(s => s._id === _id)) return prev;
+          return [{ ...stream, isLive: false }, ...prev].slice(0, 20);
+        });
+      }
+    };
+
     socket.on('video-updated', handleVideoUpdated);
-    return () => socket.off('video-updated', handleVideoUpdated);
+    socket.on('live-stream-started', handleStreamStarted);
+    socket.on('live-stream-ended', handleStreamEnded);
+
+    return () => {
+      socket.off('video-updated', handleVideoUpdated);
+      socket.off('live-stream-started', handleStreamStarted);
+      socket.off('live-stream-ended', handleStreamEnded);
+    };
   }, [socket]);
 
   if (loading) {

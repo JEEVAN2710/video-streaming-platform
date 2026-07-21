@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../contexts/AuthContext';
-import { Video } from 'lucide-react';
+import { Video, Eye, EyeOff } from 'lucide-react';
 
 const Register = () => {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState('user');
   const [error, setError] = useState('');
   const navigate = useNavigate();
@@ -15,6 +16,14 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (username.length < 3 || username.length > 15) {
+      setError('Username must be between 3 and 15 characters');
+      return;
+    }
+    if (password.length < 6 || password.length > 15) {
+      setError('Password must be between 6 and 15 characters');
+      return;
+    }
     try {
       const res = await axios.post('/api/auth/register', { username, email, password, role });
       login(res.data.user, res.data.token);
@@ -45,6 +54,12 @@ const Register = () => {
               value={username}
               onChange={e => setUsername(e.target.value)}
             />
+            <div className="flex justify-between items-center mt-1">
+              <span className="text-xs text-gray-500">3-15 characters</span>
+              <span className={`text-xs ${username.length < 3 || username.length > 15 ? 'text-red-500' : 'text-gray-500'}`}>
+                {username.length}/15
+              </span>
+            </div>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-400 mb-1">Email</label>
@@ -59,14 +74,29 @@ const Register = () => {
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-400 mb-1">Password</label>
-            <input 
-              type="password" 
-              required
-              maxLength={15}
-              className="w-full bg-gray-900 border border-gray-800 rounded-lg px-4 py-3 focus:outline-none focus:border-red-600 transition-colors"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-            />
+            <div className="relative">
+              <input 
+                type={showPassword ? 'text' : 'password'} 
+                required
+                maxLength={15}
+                className="w-full bg-gray-900 border border-gray-800 rounded-lg pl-4 pr-12 py-3 focus:outline-none focus:border-red-600 transition-colors"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white focus:outline-none"
+              >
+                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+            </div>
+            <div className="flex justify-between items-center mt-1">
+              <span className="text-xs text-gray-500">Must be 6-15 characters</span>
+              <span className={`text-xs ${password.length < 6 || password.length > 15 ? 'text-red-500' : 'text-gray-500'}`}>
+                {password.length}/15
+              </span>
+            </div>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-400 mb-1">Account Type</label>
