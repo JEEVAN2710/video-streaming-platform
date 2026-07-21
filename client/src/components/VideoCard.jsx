@@ -1,6 +1,13 @@
 import { Link } from 'react-router-dom';
 import { Play } from 'lucide-react';
 
+const formatDuration = (seconds) => {
+  if (!seconds) return '';
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m}:${s.toString().padStart(2, '0')}`;
+};
+
 const VideoCard = ({ video }) => {
   return (
     <Link to={`/watch/${video._id}`} className="flex flex-col gap-2 group cursor-pointer">
@@ -14,10 +21,11 @@ const VideoCard = ({ video }) => {
         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
           <Play size={48} className="text-white fill-white" />
         </div>
-        <div className="absolute bottom-2 right-2 bg-black/80 px-2 py-1 text-xs font-medium rounded text-white">
-          {/* Format duration if available */}
-          12:34
-        </div>
+        {video.duration > 0 && (
+          <div className="absolute bottom-2 right-2 bg-black/80 px-2 py-1 text-xs font-medium rounded text-white">
+            {formatDuration(video.duration)}
+          </div>
+        )}
       </div>
       <div className="flex gap-3 mt-2">
         <img 

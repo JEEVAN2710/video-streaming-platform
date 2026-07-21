@@ -11,6 +11,7 @@ const Upload = () => {
   const [category, setCategory]     = useState('General');
   const [file, setFile]             = useState(null);
   const [thumbnailUrl, setThumbnailUrl] = useState(null);
+  const [duration, setDuration]     = useState(0);
   const [uploading, setUploading]   = useState(false);
   const [progress, setProgress]     = useState(0);
   // phase: idle | uploading | processing | done | error
@@ -31,9 +32,9 @@ const Upload = () => {
         canvas.height = video.videoHeight;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.7));
+        resolve({ thumbnail: canvas.toDataURL('image/jpeg', 0.7), duration: video.duration });
       };
-      video.onerror = () => resolve(null);
+      video.onerror = () => resolve({ thumbnail: null, duration: 0 });
       video.src = URL.createObjectURL(file);
     });
   };
@@ -42,8 +43,9 @@ const Upload = () => {
     const selected = e.target.files[0];
     if (selected) {
       setFile(selected);
-      const thumb = await generateThumbnail(selected);
-      setThumbnailUrl(thumb);
+      const res = await generateThumbnail(selected);
+      if (res.thumbnail) setThumbnailUrl(res.thumbnail);
+      if (res.duration) setDuration(res.duration);
     }
   };
 
@@ -61,6 +63,7 @@ const Upload = () => {
     formData.append('description', description);
     formData.append('category', category);
     if (thumbnailUrl) formData.append('thumbnailBase64', thumbnailUrl);
+    if (duration > 0) formData.append('duration', duration);
     formData.append('video', file);
 
     try {

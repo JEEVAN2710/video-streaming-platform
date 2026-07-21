@@ -8,14 +8,15 @@ exports.uploadVideo = async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'No video uploaded' });
 
-    const { title, description, category, thumbnailBase64 } = req.body;
+    const { title, description, category, thumbnailBase64, duration } = req.body;
     const video = new Video({
       title,
       description,
       category: category || 'General',
       thumbnail: thumbnailBase64 || null,
       filename: req.file.key,
-      uploader: req.user._id
+      uploader: req.user._id,
+      duration: duration ? Number(duration) : 0
     });
 
     await video.save();
