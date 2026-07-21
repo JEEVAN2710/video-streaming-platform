@@ -148,11 +148,15 @@ exports.streamVideo = async (req, res) => {
     const video = await Video.findById(req.params.id);
     if (!video) return res.status(404).send('Not found');
 
-    const command = new GetObjectCommand({
+    const s3Params = {
       Bucket: process.env.R2_BUCKET_NAME,
-      Key: video.filename,
-      Range: req.headers.range
-    });
+      Key: video.filename
+    };
+    if (req.headers.range) {
+      s3Params.Range = req.headers.range;
+    }
+
+    const command = new GetObjectCommand(s3Params);
 
     const response = await s3.send(command);
 
