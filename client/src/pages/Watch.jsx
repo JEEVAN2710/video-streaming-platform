@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
 import { ThumbsUp, Share2, Bell, CheckCircle } from 'lucide-react';
@@ -26,23 +26,6 @@ const Watch = () => {
   const [subscribed, setSubscribed] = useState(false);
   const [subscribers, setSubscribers] = useState(0);
   const [copied, setCopied] = useState(false);
-  const videoRef = useRef(null);
-
-  // When the video player loads its metadata, check if duration is missing in DB
-  // and backfill it automatically (fixes old videos uploaded before duration tracking)
-  const handleVideoMetadata = useCallback(() => {
-    const player = videoRef.current;
-    if (!player || !video) return;
-    const realDuration = player.duration;
-    if (realDuration && realDuration > 0 && (!video.duration || video.duration === 0)) {
-      // Silently update the DB — no need to wait for the response
-      axios.put(`/api/video/${id}`, { duration: realDuration }, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      }).then(() => {
-        setVideo(prev => ({ ...prev, duration: realDuration }));
-      }).catch(() => {});
-    }
-  }, [video, id]);
 
   const fetchVideo = useCallback(async () => {
     try {
@@ -136,14 +119,7 @@ const Watch = () => {
       {/* Main Video Section */}
       <div className="flex-1 min-w-0">
         <div className="w-full bg-black rounded-2xl overflow-hidden aspect-video shadow-2xl">
-          <video
-            ref={videoRef}
-            className="w-full h-full"
-            controls
-            autoPlay
-            src={`/api/video/stream/${id}`}
-            onLoadedMetadata={handleVideoMetadata}
-          />
+          <video className="w-full h-full" controls autoPlay src={`/api/video/stream/${id}`} />
         </div>
 
         <div className="mt-5">

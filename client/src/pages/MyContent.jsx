@@ -186,8 +186,33 @@ const MyContent = () => {
           axios.get(`/api/video/by-uploader/${userId}`),
           axios.get(`/api/live/by-streamer/${userId}`)
         ]);
-        setVideos(vRes.data);
+        const fetchedVideos = vRes.data;
+        setVideos(fetchedVideos);
         setStreams(sRes.data);
+
+        // Silently backfill duration for any old video that is missing it
+        const token = localStorage.getItem('token');
+        const missingDuration = fetchedVideos.filter(v => !v.duration || v.duration === 0);
+        missingDuration.forEach(video => {
+          const el = document.createElement('video');
+          el.preload = 'metadata';
+          el.src = `/api/video/stream/${video._id}`;
+          el.onloadedmetadata = async () => {
+            const dur = el.duration;
+            el.src = ''; // release resource
+            if (dur && dur > 0 && isFinite(dur)) {
+              try {
+                await axios.put(`/api/video/${video._id}`, { duration: dur }, {
+                  headers: { Authorization: `Bearer ${token}` }
+                });
+                // Update local state so the UI reflects it instantly
+                setVideos(prev => prev.map(v =>
+                  v._id === video._id ? { ...v, duration: dur } : v
+                ));
+              } catch (e) { /* silent */ }
+            }
+          };
+        });
       } catch (err) {
         console.error(err);
       } finally {
