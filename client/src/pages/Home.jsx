@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import VideoCard from '../components/VideoCard';
 import LiveCard from '../components/LiveCard';
 import { Flame, Radio, Clock, Play } from 'lucide-react';
+import { useSocket } from '../contexts/SocketContext';
 
 const timeAgo = (date) => {
   const s = Math.floor((Date.now() - new Date(date)) / 1000);
@@ -18,6 +19,7 @@ const Home = () => {
   const [streams, setStreams] = useState([]);
   const [pastStreams, setPastStreams] = useState([]);
   const [loading, setLoading] = useState(true);
+  const socket = useSocket();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -38,6 +40,18 @@ const Home = () => {
     };
     fetchData();
   }, []);
+
+  // Real-time video updates via Socket.io — no refresh needed
+  useEffect(() => {
+    if (!socket) return;
+    const handleVideoUpdated = (updatedFields) => {
+      setVideos(prev => prev.map(v =>
+        v._id === updatedFields._id ? { ...v, ...updatedFields } : v
+      ));
+    };
+    socket.on('video-updated', handleVideoUpdated);
+    return () => socket.off('video-updated', handleVideoUpdated);
+  }, [socket]);
 
   if (loading) {
     return <div className="flex items-center justify-center h-full"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white"></div></div>;

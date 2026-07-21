@@ -33,6 +33,8 @@ app.use('/api/user', userRoutes);
 
 // Socket.IO setup
 socketHandler(io);
+// Make io accessible to controllers via req.app.get('io')
+app.set('io', io);
 
 // Database connection
 mongoose.connect(process.env.MONGODB_URI).then(() => {

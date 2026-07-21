@@ -64,6 +64,11 @@ exports.addView = async (req, res) => {
     
     video.views += 1;
     await video.save();
+
+    // Emit real-time update to all connected clients
+    const io = req.app.get('io');
+    if (io) io.emit('video-updated', { _id: video._id.toString(), views: video.views });
+
     res.json({ views: video.views });
   } catch (err) {
     logError(err, 'Add View Controller');
@@ -87,6 +92,11 @@ exports.likeVideo = async (req, res) => {
       video.likes += 1;
     }
     await video.save();
+
+    // Emit real-time update
+    const io = req.app.get('io');
+    if (io) io.emit('video-updated', { _id: video._id.toString(), likes: video.likes });
+
     res.json({ likes: video.likes, liked: !alreadyLiked });
   } catch (err) {
     logError(err, 'Like Video Controller');
@@ -181,6 +191,17 @@ exports.updateVideo = async (req, res) => {
     if (duration !== undefined && Number(duration) > 0) video.duration = Number(duration);
 
     await video.save();
+
+    // Emit real-time update to all clients (covers duration, title, thumbnail changes)
+    const io = req.app.get('io');
+    if (io) io.emit('video-updated', {
+      _id: video._id.toString(),
+      duration: video.duration,
+      title: video.title,
+      thumbnail: video.thumbnail,
+      category: video.category
+    });
+
     res.json(video);
   } catch (err) {
     logError(err, 'Update Video Controller');
