@@ -2,6 +2,14 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
 import { Compass, Play } from 'lucide-react';
+import { useSocket } from '../contexts/SocketContext';
+
+const formatDuration = (seconds) => {
+  if (!seconds || seconds === 0) return null;
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m}:${s.toString().padStart(2, '0')}`;
+};
 
 const CATEGORIES = ['All','Gaming','Music','Education','Technology','Sports','Entertainment','News','Cooking','Travel','General'];
 
@@ -18,6 +26,7 @@ const Explore = () => {
   const [videos, setVideos] = useState([]);
   const [activeCategory, setActiveCategory] = useState('All');
   const [loading, setLoading] = useState(true);
+  const socket = useSocket();
 
   useEffect(() => {
     const fetchVideos = async () => {
@@ -34,6 +43,18 @@ const Explore = () => {
     };
     fetchVideos();
   }, [activeCategory]);
+
+  // Real-time updates via Socket.io
+  useEffect(() => {
+    if (!socket) return;
+    const handleVideoUpdated = (updatedFields) => {
+      setVideos(prev => prev.map(v =>
+        v._id === updatedFields._id ? { ...v, ...updatedFields } : v
+      ));
+    };
+    socket.on('video-updated', handleVideoUpdated);
+    return () => socket.off('video-updated', handleVideoUpdated);
+  }, [socket]);
 
   return (
     <div className="p-6 md:p-8 max-w-7xl mx-auto w-full">
@@ -84,9 +105,16 @@ const Explore = () => {
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                   <Play size={44} className="text-white fill-white" />
                 </div>
+                {/* Category badge */}
                 {video.category && (
                   <span className="absolute top-2 left-2 bg-blue-600/90 text-white text-[10px] font-bold px-2 py-0.5 rounded">
                     {video.category}
+                  </span>
+                )}
+                {/* Duration badge */}
+                {formatDuration(video.duration) && (
+                  <span className="absolute bottom-2 right-2 bg-black/80 text-white text-xs font-medium px-2 py-0.5 rounded">
+                    {formatDuration(video.duration)}
                   </span>
                 )}
               </div>
