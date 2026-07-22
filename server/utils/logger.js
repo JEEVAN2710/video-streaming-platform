@@ -21,13 +21,25 @@ const logError = (error, context = '') => {
 
     const logFile = path.join(dateDir, 'error.txt');
     
-    // Extract just HH:MM:SS
+    // Extract HH:MM:SS
     const timestamp = today.toTimeString().split(' ')[0];
     
-    const exception = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-    const stackTrace = error instanceof Error ? error.stack : String(error);
-    
-    const logEntry = `Timestamp : ${timestamp}\nContext   : ${context}\nException : ${exception}\nStack Trace:\n${stackTrace}\n----------------------------------------\n`;
+    let exception = '';
+    let stackTrace = '';
+
+    if (error instanceof Error) {
+      exception = `${error.name}: ${error.message}`;
+      if (error.stack) {
+        const stackLines = error.stack.split('\n');
+        stackTrace = stackLines
+          .filter(line => line.trim().startsWith('at '))
+          .join('\n');
+      }
+    } else {
+      exception = String(error);
+    }
+
+    const logEntry = `Timestamp : ${timestamp}\nContext   : ${context || 'General'}\nException : ${exception}${stackTrace ? `\nStack Trace:\n${stackTrace}` : ''}\n----------------------------------------\n`;
     
     fs.appendFileSync(logFile, logEntry);
   } catch (err) {
