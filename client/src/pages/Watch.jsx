@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { ThumbsUp, Share2, Bell, CheckCircle } from 'lucide-react';
+import { ThumbsUp, Share2, Bell, CheckCircle, CloudOff, Trash2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 const timeAgo = (date) => {
@@ -26,6 +26,9 @@ const Watch = () => {
   const [subscribed, setSubscribed] = useState(false);
   const [subscribers, setSubscribers] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [videoError, setVideoError] = useState(false);
+  const [deletingOrphan, setDeletingOrphan] = useState(false);
+  const navigate = useNavigate();
 
   const fetchVideo = useCallback(async () => {
     try {
@@ -118,8 +121,48 @@ const Watch = () => {
 
       {/* Main Video Section */}
       <div className="flex-1 min-w-0">
-        <div className="w-full bg-black rounded-2xl overflow-hidden aspect-video shadow-2xl">
-          <video className="w-full h-full" controls autoPlay src={`/api/video/stream/${id}`} />
+        <div className="w-full bg-black rounded-2xl overflow-hidden aspect-video shadow-2xl flex items-center justify-center">
+          {videoError ? (
+            <div className="flex flex-col items-center justify-center gap-4 p-8 text-center">
+              <CloudOff size={64} className="text-gray-600" />
+              <div>
+                <h3 className="text-xl font-bold text-white mb-1">File Unavailable</h3>
+                <p className="text-gray-400 text-sm max-w-xs">This video's file has been deleted from cloud storage. The database record still exists but there is nothing to play.</p>
+              </div>
+              {user?.role === 'admin' && (
+                <button
+                  onClick={async () => {
+                    if (!confirm('Delete this orphaned database record?')) return;
+                    setDeletingOrphan(true);
+                    try {
+                      await axios.delete(`/api/video/${id}`, {
+                        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+                      });
+                      navigate('/');
+                    } catch (e) {
+                      alert('Failed to delete record.');
+                    } finally {
+                      setDeletingOrphan(false);
+                    }
+                  }}
+                  disabled={deletingOrphan}
+                  className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50"
+                >
+                  <Trash2 size={16} />
+                  {deletingOrphan ? 'Deleting...' : 'Remove DB Record (Admin)'}
+                </button>
+              )}
+              <Link to="/" className="text-gray-400 hover:text-white text-sm underline">← Go back home</Link>
+            </div>
+          ) : (
+            <video
+              className="w-full h-full"
+              controls
+              autoPlay
+              src={`/api/video/stream/${id}`}
+              onError={() => setVideoError(true)}
+            />
+          )}
         </div>
 
         <div className="mt-5">

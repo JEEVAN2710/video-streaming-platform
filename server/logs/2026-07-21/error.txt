@@ -1,20 +1,7 @@
-Timestamp : 16:00:23
-Context   : Test Context
-Exception : Error: This is a test error to verify logging format
+Timestamp : 10:31:50
+Context   : Get Stream Details Controller
+Exception : CastError: Cast to ObjectId failed for value "my-active-stream" (type string) at path "_id" for model "LiveStream"
 Stack Trace:
-Error: This is a test error to verify logging format
-    at [eval]:1:58
-    at runScriptInThisContext (node:internal/vm:209:10)
-    at node:internal/process/execution:449:12
-    at [eval]-wrapper:6:24
-    at runScriptInContext (node:internal/process/execution:447:60)
-    at evalFunction (node:internal/process/execution:87:30)
-    at evalScript (node:internal/process/execution:99:3)
-    at node:internal/main/eval_string:74:3
-----------------------------------------
-
-[2026-07-21T10:31:50.924Z] Context: Get Stream Details Controller
-CastError: Cast to ObjectId failed for value "my-active-stream" (type string) at path "_id" for model "LiveStream"
     at SchemaObjectId.cast (E:\video-streaming-platform\server\node_modules\mongoose\lib\schema\objectId.js:252:11)
     at SchemaType.applySetters (E:\video-streaming-platform\server\node_modules\mongoose\lib\schemaType.js:1373:12)
     at SchemaType.castForQuery (E:\video-streaming-platform\server\node_modules\mongoose\lib\schemaType.js:1793:17)
@@ -23,12 +10,13 @@ CastError: Cast to ObjectId failed for value "my-active-stream" (type string) at
     at Query._castConditions (E:\video-streaming-platform\server\node_modules\mongoose\lib\query.js:2411:10)
     at model.Query._findOne (E:\video-streaming-platform\server\node_modules\mongoose\lib\query.js:2758:8)
     at maybeTracedQueryExec (E:\video-streaming-platform\server\node_modules\mongoose\lib\query.js:4801:83)
-    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
     at async exports.getStreamDetails (E:\video-streaming-platform\server\controllers\live.js:48:20)
 ----------------------------------------
 
-[2026-07-21T10:31:50.935Z] Context: Get Stream Details Controller
-CastError: Cast to ObjectId failed for value "my-active-stream" (type string) at path "_id" for model "LiveStream"
+Timestamp : 10:40:22
+Context   : Get Stream Details Controller
+Exception : CastError: Cast to ObjectId failed for value "my-active-stream" (type string) at path "_id" for model "LiveStream"
+Stack Trace:
     at SchemaObjectId.cast (E:\video-streaming-platform\server\node_modules\mongoose\lib\schema\objectId.js:252:11)
     at SchemaType.applySetters (E:\video-streaming-platform\server\node_modules\mongoose\lib\schemaType.js:1373:12)
     at SchemaType.castForQuery (E:\video-streaming-platform\server\node_modules\mongoose\lib\schemaType.js:1793:17)
@@ -37,34 +25,5 @@ CastError: Cast to ObjectId failed for value "my-active-stream" (type string) at
     at Query._castConditions (E:\video-streaming-platform\server\node_modules\mongoose\lib\query.js:2411:10)
     at model.Query._findOne (E:\video-streaming-platform\server\node_modules\mongoose\lib\query.js:2758:8)
     at maybeTracedQueryExec (E:\video-streaming-platform\server\node_modules\mongoose\lib\query.js:4801:83)
-    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at async exports.getStreamDetails (E:\video-streaming-platform\server\controllers\live.js:48:20)
-----------------------------------------
-
-[2026-07-21T10:40:22.870Z] Context: Get Stream Details Controller
-CastError: Cast to ObjectId failed for value "my-active-stream" (type string) at path "_id" for model "LiveStream"
-    at SchemaObjectId.cast (E:\video-streaming-platform\server\node_modules\mongoose\lib\schema\objectId.js:252:11)
-    at SchemaType.applySetters (E:\video-streaming-platform\server\node_modules\mongoose\lib\schemaType.js:1373:12)
-    at SchemaType.castForQuery (E:\video-streaming-platform\server\node_modules\mongoose\lib\schemaType.js:1793:17)
-    at cast (E:\video-streaming-platform\server\node_modules\mongoose\lib\cast.js:386:32)
-    at Query.cast (E:\video-streaming-platform\server\node_modules\mongoose\lib\query.js:5228:12)
-    at Query._castConditions (E:\video-streaming-platform\server\node_modules\mongoose\lib\query.js:2411:10)
-    at model.Query._findOne (E:\video-streaming-platform\server\node_modules\mongoose\lib\query.js:2758:8)
-    at maybeTracedQueryExec (E:\video-streaming-platform\server\node_modules\mongoose\lib\query.js:4801:83)
-    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at async exports.getStreamDetails (E:\video-streaming-platform\server\controllers\live.js:48:20)
-----------------------------------------
-
-[2026-07-21T10:40:22.877Z] Context: Get Stream Details Controller
-CastError: Cast to ObjectId failed for value "my-active-stream" (type string) at path "_id" for model "LiveStream"
-    at SchemaObjectId.cast (E:\video-streaming-platform\server\node_modules\mongoose\lib\schema\objectId.js:252:11)
-    at SchemaType.applySetters (E:\video-streaming-platform\server\node_modules\mongoose\lib\schemaType.js:1373:12)
-    at SchemaType.castForQuery (E:\video-streaming-platform\server\node_modules\mongoose\lib\schemaType.js:1793:17)
-    at cast (E:\video-streaming-platform\server\node_modules\mongoose\lib\cast.js:386:32)
-    at Query.cast (E:\video-streaming-platform\server\node_modules\mongoose\lib\query.js:5228:12)
-    at Query._castConditions (E:\video-streaming-platform\server\node_modules\mongoose\lib\query.js:2411:10)
-    at model.Query._findOne (E:\video-streaming-platform\server\node_modules\mongoose\lib\query.js:2758:8)
-    at maybeTracedQueryExec (E:\video-streaming-platform\server\node_modules\mongoose\lib\query.js:4801:83)
-    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
     at async exports.getStreamDetails (E:\video-streaming-platform\server\controllers\live.js:48:20)
 ----------------------------------------

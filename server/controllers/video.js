@@ -173,6 +173,10 @@ exports.streamVideo = async (req, res) => {
 
     response.Body.pipe(res);
   } catch (err) {
+    // R2 returns NoSuchKey when the file has been deleted from the bucket
+    if (err.name === 'NoSuchKey' || err.$metadata?.httpStatusCode === 404) {
+      return res.status(410).json({ error: 'FILE_NOT_FOUND', message: 'This video file no longer exists in storage. It may have been deleted from the cloud.' });
+    }
     logError(err, 'Stream Video Controller');
     res.status(500).send('Streaming error');
   }

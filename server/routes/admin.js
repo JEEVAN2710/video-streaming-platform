@@ -6,4 +6,7 @@ const adminAuthMiddleware = require('../middleware/adminAuth');
 
 router.get('/users', authMiddleware, adminAuthMiddleware, adminController.getUsers);
 
+// Scan DB videos against cloud storage. Add ?delete=true to also purge orphaned records.
+router.get('/sync-videos', authMiddleware, adminAuthMiddleware, adminController.syncVideos);
+
 module.exports = router;
