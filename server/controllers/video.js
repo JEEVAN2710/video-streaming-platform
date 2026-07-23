@@ -1,6 +1,6 @@
 const Video = require('../models/Video');
 const User = require('../models/User');
-const { S3Client, GetObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client, GetObjectCommand, DeleteObjectCommand, HeadObjectCommand } = require('@aws-sdk/client-s3');
 const { s3 } = require('../config/s3');
 const { logError } = require('../utils/logger');
 
@@ -255,5 +255,53 @@ exports.deleteVideo = async (req, res) => {
   } catch (err) {
     logError(err, 'Delete Video Controller');
     res.status(500).json({ error: 'Failed to delete video' });
+  }
+};
+
+// Called by frontend on page load to validate all DB video records against R2.
+// Runs HeadObject checks in parallel, auto-deletes orphans, broadcasts video-deleted
+// socket events so all open pages update instantly, and returns the set of valid IDs.
+exports.validateVideos = async (req, res) => {
+  try {
+    const videos = await Video.find({}, '_id filename');
+    const orphanedIds = [];
+
+    await Promise.all(
+      videos.map(async (video) => {
+        try {
+          await s3.send(new HeadObjectCommand({
+            Bucket: process.env.R2_BUCKET_NAME,
+            Key: video.filename,
+          }));
+          // File exists — all good
+        } catch (err) {
+          const statusCode = err.$metadata?.httpStatusCode;
+          if (err.name === 'NotFound' || statusCode === 404 || err.name === 'NoSuchKey') {
+            orphanedIds.push(video._id.toString());
+          }
+        }
+      })
+    );
+
+    if (orphanedIds.length > 0) {
+      // Auto-delete orphaned records from MongoDB
+      await Video.deleteMany({ _id: { $in: orphanedIds } });
+
+      // Broadcast each deletion to ALL connected clients instantly
+      const io = req.app.get('io');
+      if (io) {
+        orphanedIds.forEach(_id => io.emit('video-deleted', { _id }));
+      }
+    }
+
+    // Return the set of valid IDs so the client can filter immediately
+    const validIds = videos
+      .map(v => v._id.toString())
+      .filter(id => !orphanedIds.includes(id));
+
+    res.json({ validIds, removedCount: orphanedIds.length });
+  } catch (err) {
+    logError(err, 'Validate Videos Controller');
+    res.status(500).json({ error: 'Validation failed' });
   }
 };

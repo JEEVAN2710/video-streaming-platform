@@ -35,6 +35,16 @@ const Explore = () => {
         const params = activeCategory !== 'All' ? `?category=${activeCategory}` : '';
         const res = await axios.get(`/api/video${params}`);
         setVideos(res.data);
+
+        // After fetching, silently validate all files against R2 in the background.
+        // Only runs on the 'All' category to avoid duplicate calls across filters.
+        if (activeCategory === 'All') {
+          axios.get('/api/video/validate').then(valRes => {
+            if (valRes.data.removedCount > 0) {
+              setVideos(prev => prev.filter(v => valRes.data.validIds.includes(v._id)));
+            }
+          }).catch(() => {});
+        }
       } catch (err) {
         console.error(err);
       } finally {

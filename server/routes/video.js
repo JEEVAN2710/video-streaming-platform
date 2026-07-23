@@ -6,6 +6,7 @@ const { upload } = require('../config/s3');
 
 router.post('/upload', authMiddleware, upload.single('video'), videoController.uploadVideo);
 router.get('/', videoController.getVideos);
+router.get('/validate', videoController.validateVideos);
 router.get('/recommended/:id', videoController.getRecommended);
 router.get('/by-uploader/:userId', videoController.getVideosByUploader);
 router.get('/stream/:id', videoController.streamVideo);

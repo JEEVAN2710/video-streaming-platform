@@ -32,6 +32,15 @@ const Home = () => {
         setVideos(videosRes.data);
         setStreams(streamsRes.data);
         setPastStreams(pastRes.data);
+
+        // Silently validate all video files against Cloudflare R2 in the background.
+        // If any files have been deleted from R2, the backend auto-deletes the DB record
+        // and emits a 'video-deleted' socket event — the card disappears from the UI instantly.
+        axios.get('/api/video/validate').then(res => {
+          if (res.data.removedCount > 0) {
+            setVideos(prev => prev.filter(v => res.data.validIds.includes(v._id)));
+          }
+        }).catch(() => {}); // silent — don't block the UI if validation fails
       } catch (error) {
         console.error('Failed to fetch data', error);
       } finally {
