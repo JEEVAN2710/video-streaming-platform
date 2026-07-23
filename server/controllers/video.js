@@ -1,6 +1,6 @@
 const Video = require('../models/Video');
 const User = require('../models/User');
-const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client, GetObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 const { s3 } = require('../config/s3');
 const { logError } = require('../utils/logger');
 
@@ -175,7 +175,15 @@ exports.streamVideo = async (req, res) => {
   } catch (err) {
     // R2 returns NoSuchKey when the file has been deleted from the bucket
     if (err.name === 'NoSuchKey' || err.$metadata?.httpStatusCode === 404) {
-      return res.status(410).json({ error: 'FILE_NOT_FOUND', message: 'This video file no longer exists in storage. It may have been deleted from the cloud.' });
+      // Auto-delete the orphaned DB record and broadcast to all clients in real-time
+      try {
+        await Video.findByIdAndDelete(req.params.id);
+        const io = req.app.get('io');
+        if (io) io.emit('video-deleted', { _id: req.params.id });
+      } catch (cleanupErr) {
+        logError(cleanupErr, 'Orphan cleanup after NoSuchKey');
+      }
+      return res.status(410).json({ error: 'FILE_NOT_FOUND', message: 'This video file no longer exists in storage and has been removed.' });
     }
     logError(err, 'Stream Video Controller');
     res.status(500).send('Streaming error');
@@ -226,11 +234,26 @@ exports.deleteVideo = async (req, res) => {
       return res.status(403).json({ error: 'Not authorized' });
     }
 
-    // Ideally, also delete from R2 S3 here, but removing from DB is primary
+    // Delete from Cloudflare R2 first (best-effort — don't block if it fails)
+    try {
+      await s3.send(new DeleteObjectCommand({
+        Bucket: process.env.R2_BUCKET_NAME,
+        Key: video.filename,
+      }));
+    } catch (r2Err) {
+      // File may already be gone from R2 — still proceed with DB deletion
+      logError(r2Err, 'Delete Video R2 Cleanup');
+    }
+
     await Video.findByIdAndDelete(req.params.id);
+
+    // Broadcast deletion to all connected clients so cards disappear immediately
+    const io = req.app.get('io');
+    if (io) io.emit('video-deleted', { _id: req.params.id });
+
     res.json({ success: true });
   } catch (err) {
     logError(err, 'Delete Video Controller');
-    res.status(500).json({ error: 'Delete failed' });
+    res.status(500).json({ error: 'Failed to delete video' });
   }
 };

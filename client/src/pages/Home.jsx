@@ -74,11 +74,13 @@ const Home = () => {
     socket.on('video-updated', handleVideoUpdated);
     socket.on('live-stream-started', handleStreamStarted);
     socket.on('live-stream-ended', handleStreamEnded);
+    socket.on('video-deleted', ({ _id }) => setVideos(prev => prev.filter(v => v._id !== _id)));
 
     return () => {
       socket.off('video-updated', handleVideoUpdated);
       socket.off('live-stream-started', handleStreamStarted);
       socket.off('live-stream-ended', handleStreamEnded);
+      socket.off('video-deleted');
     };
   }, [socket]);
 

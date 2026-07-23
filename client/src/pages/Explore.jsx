@@ -53,7 +53,11 @@ const Explore = () => {
       ));
     };
     socket.on('video-updated', handleVideoUpdated);
-    return () => socket.off('video-updated', handleVideoUpdated);
+    socket.on('video-deleted', ({ _id }) => setVideos(prev => prev.filter(v => v._id !== _id)));
+    return () => {
+      socket.off('video-updated', handleVideoUpdated);
+      socket.off('video-deleted');
+    };
   }, [socket]);
 
   return (
